@@ -62,18 +62,29 @@ main{max-width:1272px;margin:auto;padding:22px 16px 90px}
 #sheet{background:var(--panel);border-radius:12px;padding:18px}#report{min-height:58vh;font-size:16px}
 #checks{border:2px solid var(--rec);border-radius:8px;padding:10px 14px;background:var(--bg)}#checks ul{margin:4px 0 0;padding-left:20px}
 details{border-top:1px solid var(--line);padding-top:6px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.two2{grid-template-columns:1fr 1fr}
+.sec{border:1px solid var(--line);border-radius:8px;padding:8px 12px 10px;margin-top:8px;display:grid;gap:8px}.sec.on{border:2px solid var(--act)}.sec .row b{margin-right:auto;font-size:15px}.sec .row{flex-wrap:nowrap}.sec .row button{flex:none}.bl{line-height:2.4}.bl input{display:inline-block;width:76px;min-height:36px;padding:2px 8px;margin:0 3px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{font-size:14px;padding:6px 12px;background:var(--panel)}
+#lint{border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:var(--bg)}#lint.stop{border:2px solid var(--rec);color:var(--rec)}#lint ul{margin:4px 0 0;padding-left:20px}#teachout{white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:14px;overflow-wrap:anywhere}
+#tcard{background:var(--panel);border-radius:12px;padding:18px}#tform{align-items:end}fieldset{grid-column:1/-1;border:1px solid var(--line);border-radius:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:0}.ck{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:400}.ck input{width:20px;min-height:20px;margin:0;flex:none}
+dl{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:4px 14px;margin:0}dt{color:var(--soft)}dd{margin:0;font-weight:700;font-size:18px}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:7px 8px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+@media(max-width:480px){#bar h1{width:100%}#bar button{padding-inline:9px;font-size:15px}}
 #partial{color:var(--soft);font-style:italic;min-height:1.5em}
 @media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
 </style>
 <div id="app" hidden>
-<header id="bar"><div class="row"><h1>Radio Vivu reports</h1><button id="t-report">Report</button><button id="t-formats">Formats</button><button id="t-manage">Manage</button><button id="lock">Lock</button></div></header>
+<header id="bar"><div class="row"><h1>Radio Vivu reports</h1><button id="t-report">Report</button><button id="t-formats">Formats</button><button id="t-tools">Tools</button><button id="t-manage">Manage</button><button id="lock">Lock</button></div></header>
 <main>
 <section id="v-report" class="two">
 <div class="stack">
  <div class="seg" id="mods" role="group" aria-label="Scan type"></div>
+ <label>Find a format<input id="ffind" type="search" placeholder="brain, liver, thyroid, NT scan…"></label>
  <label>Format<select id="fsel"></select></label>
  <div class="duo"><label>Age<input id="p-age" inputmode="numeric" placeholder="e.g. 45 years"></label><label>Sex<select id="p-sex"><option value="">Not given</option><option>Male</option><option>Female</option><option>Other</option></select></label></div>
- <label>Findings<textarea id="findings" rows="9" placeholder="Speak or type only what matters, e.g. right kidney 8.9 x 4.5 cm, tiny concretion mid pole left kidney, rest normal"></textarea></label>
+ <div class="seg two2" role="group" aria-label="How to enter findings"><button type="button" id="m-free" aria-pressed="true">Dictate freely</button><button type="button" id="m-sec" aria-pressed="false">Section by section</button></div>
+ <div id="freebox"><label>Findings<textarea id="findings" rows="9" placeholder="Speak or type only what matters, e.g. right kidney 8.9 x 4.5 cm, tiny concretion mid pole left kidney, rest normal"></textarea></label></div>
+ <div id="secbox" hidden><p class="note">Everything starts as normal. Fill the boxes, and press Change only where something is abnormal.</p><div id="secs"></div><div id="secimpl" class="sec"><b>Impression details</b><div id="secimp"></div></div></div>
  <p id="partial" aria-live="polite"></p>
  <div class="row"><button id="mic" hidden>Start dictation</button><button class="go" id="gen">Make report</button><button id="stop" hidden>Stop</button><button id="plain">Use format as is</button><button id="clear">New patient</button></div>
  <p class="note" id="mode"></p>
@@ -88,21 +99,27 @@ details{border-top:1px solid var(--line);padding-top:6px}summary{cursor:pointer;
 <div class="stack" id="sheet">
  <div class="row"><h2 style="margin-right:auto">Report</h2><button id="undo" hidden>Undo</button><button id="word" hidden>Word file</button><button class="go" id="copy">Copy</button></div>
  <p class="err" id="rerr" role="alert"></p>
+ <div id="lint" hidden><strong id="lintt" role="status"></strong><ul id="lintl"></ul></div>
  <div id="checks" hidden><strong>Check before signing</strong><ul id="clist"></ul></div>
  <label>Report text, edit freely<textarea id="report" spellcheck="true"></textarea></label>
+ <div class="row"><button id="check">Check report</button><button id="crit">Critical finding</button><button id="teach" hidden>Teach me this case</button></div>
+ <form id="critf" class="stack" hidden><label>What was found<input id="cr-what" required></label><div class="duo"><label>Informed to<input id="cr-who" required autocomplete="off"></label><label>Role<input id="cr-role" required placeholder="e.g. duty surgeon"></label><label>By<select id="cr-how"><option>phone</option><option>in person</option><option>hospital messaging</option></select></label><label>Read back<select id="cr-rb"><option>done</option><option>not done</option></select></label></div><div class="row"><button class="go">Add to report with the time now</button></div></form>
+ <div id="teachout" hidden></div>
  <p class="note">Draft only. Compare every line with the images before you sign: normal lines come from the format, not from the scan.</p>
 </div></section>
 
 <style>
-#flist{display:grid;gap:6px;max-height:70vh;overflow:auto;padding:3px}#flist button{text-align:left;display:flex;justify-content:space-between;gap:10px;align-items:center}#flist button[aria-current=true]{border-color:var(--act);box-shadow:inset 0 0 0 1px var(--act)}#flist span{color:var(--soft);font-size:14px;font-weight:500;flex:none}
+#flist,#tlist{display:grid;gap:6px;max-height:70vh;overflow:auto;padding:3px}#tlist button{text-align:left}#tlist button[aria-current=true]{border-color:var(--act);box-shadow:inset 0 0 0 1px var(--act)}h3{margin:10px 0 0;font-size:15px}#flist button{text-align:left;display:flex;justify-content:space-between;gap:10px;align-items:center}#flist button[aria-current=true]{border-color:var(--act);box-shadow:inset 0 0 0 1px var(--act)}#flist span{color:var(--soft);font-size:14px;font-weight:500;flex:none}
 #e-body{min-height:46vh}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 16px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 32px);z-index:5}#toast button{background:transparent;border-color:currentColor;color:inherit}
 </style>
 <section id="v-formats" class="two" hidden>
 <div class="stack"><div class="row"><h2 style="margin-right:auto">Formats</h2><button class="go" id="fnew">New format</button></div>
- <label>Search<input id="fq" type="search" placeholder="KUB, brain, chest…"></label><div id="flist"></div></div>
+ <label>Scan type<select id="fmod"><option value="">All</option><option>CT</option><option>X-ray</option><option>USG</option><option>MRI</option></select></label><label>Search<input id="fq" type="search" placeholder="KUB, brain, chest…"></label><p class="note" id="fcount"></p><div id="flist"></div></div>
 <form class="stack" id="editor">
  <div class="duo"><label>Name<input id="e-title" required maxlength="100"></label><label>Scan type<select id="e-mod"></select></label></div>
+ <label>Section<input id="e-sec" list="secl" maxlength="60"></label><datalist id="secl"></datalist>
+ <p class="note" id="stdnote" hidden>This is a standard format. Saving makes your department's own version, used in its place. Delete yours later to get the standard one back.</p>
  <label>Format text, written as a normal study<textarea id="e-body" required></textarea></label>
  <label>Special instructions for this format (optional)<textarea id="e-rules" rows="3" placeholder="e.g. If the patient is female, replace the prostate line with uterus and adnexa"></textarea></label>
  <p class="err" id="eerr" role="alert"></p>
@@ -110,6 +127,12 @@ details{border-top:1px solid var(--line);padding-top:6px}summary{cursor:pointer;
  <label id="ehl">Earlier versions<select id="ehist"></select></label>
  <p class="note"><span id="shareinfo"></span> The last five versions are kept here.</p>
 </form></section>
+
+<section id="v-tools" class="two" hidden>
+<div class="stack"><h2>Tools</h2><label>Scan type<select id="tmod"><option value="">All</option><option>CT</option><option>USG</option></select></label><label>Search<input id="tq" type="search" placeholder="TI-RADS, washout, due date…"></label><div id="tlist"></div></div>
+<div class="stack"><div id="tcard" class="stack"><h2 id="ttitle"></h2><div id="tform" class="duo"></div><dl id="tres"></dl><p id="tline"></p><p class="err" id="twarn" role="status"></p><div class="row"><button class="go" id="tadd">Add to report</button><button id="tcopy">Copy</button><button id="treset">Reset</button></div><p class="note" id="tsrc"></p></div>
+<details open><summary>Normal measurements</summary><p class="note">Usual reference values, adult unless stated. Body size, age and local norms matter.</p><table><thead><tr><th>Measurement</th><th>Usual value</th><th>Scan</th></tr></thead><tbody id="norms"></tbody></table></details></div>
+</section>
 
 <section id="v-manage" class="two" hidden>
 <form class="stack" id="pform"><h2>Change password</h2>
@@ -128,4 +151,4 @@ details{border-top:1px solid var(--line);padding-top:6px}summary{cursor:pointer;
 </main></div>
 <div id="toast" role="status" hidden><span id="tmsg"></span><button id="tundo" hidden>Undo</button></div>
 
-<script src="platform.js"></script><script src="basic.js"></script><script src="app.js"></script></body></html>
+<script src="platform.js"></script><script src="basic.js"></script><script src="library.js"></script><script src="phrases.js"></script><script src="tools.js"></script><script src="app.js"></script></body></html>

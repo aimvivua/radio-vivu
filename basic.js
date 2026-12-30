@@ -72,4 +72,7 @@ function make(f,find,sex){const checks=[];let t=find;for(const[a,b]of FIX)t=t.re
  const report=out.join('\n').replace(/\n{3,}/g,'\n\n').trim(),lost=[...new Set(t.match(new RegExp(NUM,'g'))||[])].filter(n=>!report.includes(n));if(lost.length)checks.unshift('These dictated numbers are not in the report: '+lost.join(', ')+'.');
  return{report,checks:[...new Set(checks)]}}
 window.basicReport=make;
+/* add one finding to a section, dropping the normal lines it contradicts */
+window.mergeFinding=(text,find)=>{const g=groups0(find),o=sents(text).map(x=>(GENERIC.test(x)||SIZE.test(find)&&/normal (?:in )?size|size (?:is|and|are) normal/i.test(x)||/^(?:Normal|Seen|Clear|None|Intact|Patent)\b[^_\d]*\.$/.test(x))?'':strip(x,g)).filter(Boolean);return o.concat(find).join(' ')};
+window.findingGroups=c=>GROUP.map((g,i)=>rx(g).test(c)?i:-1).filter(i=>i>=0);window.sideOf=side;
 }
